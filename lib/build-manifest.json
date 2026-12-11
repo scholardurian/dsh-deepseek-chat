@@ -1,13 +1,13 @@
 {
   "format": 1,
   "name": "dsh-deepseek-chat",
-  "version": "0.2.33",
+  "version": "0.2.34",
   "inputs": {
     "assets/icon.svg": "a86632dd67a310d9aadf92a0af0e84c4f9495441c9b46e483df2a398ecf37008",
     "cordis.patch.yml": "4c2a0b94349bb252771fafbf409db571b8375295310cc83466296d61b4c32408",
     "locale/en.json": "f3a470b7124d49ef8ac26e5668766074c0693c0adc8e8ecbb1cf432a541ec2fd",
     "locale/zh-CN.json": "47ac2109cd908399055d202c7999c980a3e09d2ad966c438ed9b670993061bfc",
-    "package.json": "2206786a432ce7d9dd8cdf97e9c19b65ab94ba957e5b3849fcaeda45b2ab0413",
+    "package.json": "8965ae8a3b55bbb8da21b8511b838e8d19a9d369604d63b987fc4b1c7fa2151c",
     "pnpm-lock.yaml": "82ef9020e5b2bad60f656ee47b2f11130950ba2553132742a39c09fe729d535b",
     "scripts/build.mjs": "07c1f5526882c7aa01fe4d3278a510a5021a092571d01ffdb3ef77797dcfd1fb",
     "scripts/check-artifact.mjs": "d57ec2df93427a3361c741ae924d66a159823c8037537c070f5b1973d54e061d",
