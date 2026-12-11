@@ -11,16 +11,17 @@ import { CHAT_PANEL, ModeController } from './core/mode.js'
 import { readHostLanguage, type ChatLanguage } from './website-settings.js'
 import { translate } from './i18n.js'
 import { authorizationSchema, DSH_CHAT_REMOTE_CONTRIBUTION } from './protocol.js'
-import type { AuthorizationState, DshChatClientMetadata, WebsiteSession } from './protocol.js'
+import type { AuthorizationState, DshChatClientMetadata } from './protocol.js'
 import { acquireChatStyles } from './styles.js'
 import { guardHarnessSearchReplay, DshChatBrandName, DshChatChatNavigation, DshChatChatPanel, DshChatLeadingControls, DshChatChatSettings, DshChatSettingsIcon, DshChatNewSessionAction, DshChatCompatibilityToast } from './ui.js'
 import type { DshChatUIBridge, DshChatViewState, DshChatViewportRect, WebsiteNotice } from './ui.js'
 import { DshChatWebSurface } from './web-surface.js'
+import { captureRegion, deliverImageToVisibleComposer } from './screenshot-client.js'
+
 import { DshChatWindowDragSurface } from './window-drag-surface.js'
 import type { WindowDragRegion } from './window-drag.js'
 import { emptyNavigation, parseWebsiteNavigation, type WebsiteCommand } from './website-navigation.js'
 import { parseWebsiteDownload, websiteDownloadBlob } from './website-downloads.js'
-import type { WebsiteFile } from './website-downloads.js'
 import { createSidebarBinding } from './sidebar-adapter.js'
 import { bindChatSettingsIconSlot, CHAT_SETTINGS_SECTION_ID } from './settings-icon.js'
 import { HOST_ENTRY_ID } from './identity.js'
@@ -28,6 +29,11 @@ import { DEFAULT_SWITCH_PREFERENCES, parseSwitchPreferences, validSwitchPreferen
 import { shouldHandleShortcut, shortcutAction, shortcutTarget, shortcutPlatform } from './shortcuts.js'
 import { takeOverDshWebviewShortcuts } from './dsh-new-session.js'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
+
+/** commandUi 的运行期契约（本包 devDependencies 不带 commands 包的类型）。 */
+interface ScreenshotCommandUi {
+  register(command: Record<string, unknown>): (() => void) | void
+}
 
 export const name = 'dsh-deepseek-chat'
 export const inject = ['slots', 'layout', 'remote']
@@ -765,6 +771,43 @@ export function apply(ctx: Context): void {
     languageObserver?.observe(document.documentElement, {attributes:true,attributeFilter:['lang']})
     if (languageObserver) syncLanguage()
     ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: CHAT_PANEL, inject: () => ({ bridge }) }, DshChatChatPanel))
+    // 截图提问：走 commandUi 命令注册，入口落在输入框「+」面板里（与 dsh-plugin-screenshot-ask
+    // 原方式一致）。CHAT 侧的注入按钮（官网输入框左侧「+」）经 console 通道调同一套宿主路由。
+    ;(ctx as unknown as { inject(names: string[], fn: (child: { effect(fn: () => () => void): void; commandUi?: ScreenshotCommandUi }) => void): void })
+      .inject(['commandUi'], child => {
+        child.effect(() => {
+          const commands = child.commandUi
+          if (!commands || typeof commands.register !== 'function') return () => {}
+          const dispose = commands.register({
+            name: 'dsh-deepseek-chat.screenshot',
+            // label/description 必须是函数：传字符串会让整份候选列表一起失败
+            label: () => translate(language, '截图提问'),
+            description: () => translate(language, '框选屏幕上一块区域，图片直接放进输入框，补个问题就能发'),
+            available: () => true,
+            ui: {
+              kind: 'action',
+              run: async () => {
+                try {
+                  const shot = await captureRegion()
+                  if (shot.copied) return { kind: 'success', text: translate(language, '已复制到剪贴板，没有放进输入框') }
+                  if (shot.cancelled || !shot.dataUrl) return { kind: 'success', text: translate(language, '已取消，没有截图') }
+                  deliverImageToVisibleComposer(shot.dataUrl, shot.name ?? 'screenshot.png')
+                  const kb = Math.max(1, Math.round((shot.bytes ?? 0) / 1024))
+                  const size = translate(language, '已截取 {0}×{1}（{2} KB），补个问题就能发')
+                    .replace('{0}', String(shot.width ?? 0))
+                    .replace('{1}', String(shot.height ?? 0))
+                    .replace('{2}', String(kb))
+                  return { kind: 'success', text: size }
+                } catch (error) {
+                  const detail = error instanceof Error ? error.message : String(error)
+                  return { kind: 'success', text: translate(language, '截图失败：') + detail }
+                }
+              },
+            },
+          })
+          return () => { dispose?.() }
+        })
+      })
     ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -100, inject: () => ({ bridge }) }, DshChatBrandName))
     // Official 0.2.2-rc.3 extension point: the shipped new-session button is
     // wrapped by this HOC slot, so CHAT can keep using it without DOM scraping.

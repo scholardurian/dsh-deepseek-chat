@@ -9,13 +9,14 @@ import { emptyNavigation, parseWebsiteNavigation, websiteCommandScript, type Web
 import { parseWebsiteSession, websiteSessionCaptureScript, websiteSessionRestoreScript } from './website-session.js'
 import { handleWebsiteLink, isGeneratedResourceUrl } from './website-links.js'
 import { parseWebsiteDownload, websiteDownloadScript } from './website-downloads.js'
-import type { WebsiteFile } from './website-downloads.js'
 import { holdsWebsiteGuest, resumeWebsiteUrl } from './website-guest.js'
 import { DEFAULT_SWITCH_PREFERENCES } from './preferences.js'
 import { shortcutPlatform } from './shortcuts.js'
 import { parseWebsiteShortcutMessage, websiteShortcutScript } from './website-shortcuts.js'
 import { createWebsiteBootstrap, isExternalAuthUrl, WEBSITE_DESKTOP_WIDTH } from './website-bootstrap.js'
 import { parseComposerFocusResult, websiteComposerFocusScript } from './website-composer-focus.js'
+import { parseWebsiteScreenshotMessage, websiteScreenshotDeliveryScript, websiteScreenshotScript } from './website-screenshot.js'
+import { captureRegion } from './screenshot-client.js'
 
 const WEBSITE_URL = 'https://chat.deepseek.com/'
 
@@ -571,6 +572,11 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     // marker is the only trusted signal over this channel.
     current.addEventListener('console-message', (event: Event, ...rest: unknown[]) => {
       const candidate = (event as Event & { readonly message?: unknown }).message ?? rest[1]
+      // 官网侧的截图按钮只发一个固定标记，其余 console 输出照旧忽略。
+      if (parseWebsiteScreenshotMessage(candidate) === 'capture') {
+        void runWebsiteScreenshot()
+        return
+      }
       const action = parseWebsiteShortcutMessage(candidate)
       if (!action) return
       const snapshot = bridge.getSnapshot()
@@ -588,6 +594,24 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     const injectShortcuts = () => {
       if (events.signal.aborted || !active() || !approvedOrigin() || !documentReady) return
       void executeScript(websiteShortcutScript(shortcutConfig())).catch(() => {})
+    }
+    // CHAT 的输入框属于官网 document，按钮只能注入到页面里；点击后经 console 标记回来，
+    // 由宿主截图、再把图片投递回官网输入框。
+    const injectScreenshot = () => {
+      if (events.signal.aborted || !active() || !approvedOrigin() || !documentReady) return
+      void executeScript(websiteScreenshotScript()).catch(() => {})
+    }
+    const runWebsiteScreenshot = async () => {
+      const snapshot = bridge.getSnapshot()
+      if (snapshot.mode !== 'chat' || !snapshot.modeEnabled || snapshot.settingsOpen) return
+      try {
+        const shot = await captureRegion()
+        if (!shot.dataUrl) return
+        if (events.signal.aborted || !active() || !approvedOrigin() || !documentReady) return
+        await executeScript(websiteScreenshotDeliveryScript(shot.dataUrl, shot.name ?? 'screenshot.png'))
+      } catch {
+        // 截图失败或用户取消都不打断网页；宿主侧日志已有记录
+      }
     }
     injectShortcut.current = injectShortcuts
     events.signal.addEventListener('abort', () => { injectShortcut.current = null }, { once: true })
@@ -612,6 +636,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         documentReady = true
         bootstrap.domReady(documentRevision)
         injectShortcuts()
+        injectScreenshot()
         syncNavigation()
       }
     }, { signal: events.signal })
@@ -619,6 +644,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       if (!documentReady || !approvedOrigin()) return
       bootstrap.loaded(documentRevision)
       injectShortcuts()
+      injectScreenshot()
       syncNavigation()
     }, { signal: events.signal })
     current.addEventListener('did-start-navigation', event => {

@@ -45,6 +45,7 @@
     "cordis.patch.yml",
     "README.md",
     "assets/icon.svg",
+    "assets/screenshot-server.ps1",
     "locale"
   ],
   "scripts": {

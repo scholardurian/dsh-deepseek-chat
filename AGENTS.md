@@ -49,6 +49,10 @@
 | `src/settings-icon.ts` | 设置页图标：公开 slot 优先，旧壳 DOM fallback |
 | `src/brand-notice.tsx` | 授权/不兼容提示的 body 浮层（脱离裁剪祖先） |
 | `src/website-*.ts` | 官网导航、会话、语言、排版、外链、下载等纯逻辑模块 |
+| `src/screenshot-host.ts` | 截图提问宿主半边：`/api/dsh-chat/screenshot/region` 路由 + 常驻 PowerShell 子进程 |
+| `src/screenshot-client.ts` | 截图提问页面半边：调路由取 PNG，按「拖入文件」投递到可见输入框 |
+| `src/website-screenshot.ts` | 官网注入：输入框左侧「+」与弹出菜单（截图提问 / 上传文件） |
+| `assets/screenshot-server.ps1` | 抓屏脚本（WPF 覆盖层 + 框选裁切），随 `files` 一起发布 |
 | `scripts/check-*.mjs` | 兼容/契约/浏览器/分发等检查入口 |
 | `tests/` | Node 测试与浏览器 fixture |
 | `docs/` | 需求、架构、路线、交接、历史与取证 |
@@ -75,6 +79,7 @@
 - CHAT 中的外链交给**系统默认浏览器**（官方 `window.open(...)` 契约），失败只做非阻断提示，不写成网页加载错误。
 - 附件保存覆盖用户可信点击的下载：Mermaid 导出菜单、普通代码块“下载”、带下载语义的按钮（含 aria-label）、直接点击的 `a[download]`、图片与常见二进制附件（pdf/office/zip/音视频等）。只在 guest 内有界读取该次下载（≤16 MB），再经官方 `ctx.fileActions` 保存；无用户手势的程序化下载、iframe 内下载、右键“另存为”、非白名单扩展名、文件上传对话框与语音权限仍受宿主限制（已知限制）。
 - 插件自有提示改为 body portal 的 fixed 浮层；切换器圆角 8px（内层 7px）、右缘与原生“新会话”同表达式对齐。
+- 截图提问：HARNESS 侧只走「+」面板里的命令（`dsh-deepseek-chat.screenshot`，`commandUi`），不在输入框旁加图标；CHAT 侧入口是官网输入框左侧独立的圆形「+」，必须与「深度思考」胶囊**分离不重叠**，菜单项为「截图提问」「上传文件」。回形针上传按钮保留不动，「上传文件」只是代理点击原生回形针/隐藏 file input。截图只在内存里流转，落盘仅写 `%TEMP%\dsh-deepseek-chat-screenshot.log`。
 
 ## 实现约束（硬性）
 

@@ -13,3 +13,11 @@ output/playwright/
 *.log
 .codex/
 .aws/
+
+# 与本插件无关的本地目录（小说助手产物）
+.novel-assistant/
+模板/
+
+# 本地编辑器任务（含个人绝对路径，不入库）
+.vscode/
+
