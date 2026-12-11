@@ -117,6 +117,15 @@ CHAT uses the website's own sign-in flow; the plugin never reads passwords or co
 - If a captured combination is reserved by the system or browser, the field warns about the conflict and does not store it.
 - The `?` next to the title explains the scope.
 
+### Screenshot to composer
+
+Turn a region of your screen into a message without leaving DSH. Both surfaces are covered:
+
+- **HARNESS**: pick "Screenshot to composer" from the `+` panel next to the composer. DSH hides itself, you drag a box, and the PNG lands in the composer as an attachment — add a question and send.
+- **CHAT**: a round `+` sits to the left of the website composer. Its menu has "Screenshot to composer" and "Upload file"; the latter simply triggers DeepSeek's own paperclip, which stays visible.
+- Captures stay in memory: nothing is uploaded or written to disk, only a one-line timing entry in `%TEMP%\dsh-deepseek-chat-screenshot.log`.
+- Uses the built-in Windows PowerShell and WPF, so there is nothing to install; on macOS / Linux the feature is unavailable and everything else keeps working.
+
 ### Cache policy
 
 **Settings → Chat settings → Cache policy**:

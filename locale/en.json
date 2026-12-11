@@ -160,6 +160,12 @@
     "在浏览器中打开": "Open in browser",
     "「DeepSeek Chat」插件与当前DSH版本不兼容，建议更新插件或DSH版本": "The \"DeepSeek Chat\" plugin is not compatible with this DSH version. Please update the plugin or DSH.",
     "交换左右位置": "Swap left/right order",
-    "反转按钮位置": "Reverse button order"
+    "反转按钮位置": "Reverse button order",
+    "截图提问": "Screenshot to composer",
+    "框选屏幕上一块区域，图片直接放进输入框，补个问题就能发": "Select an area of the screen; the image lands in the composer — add a question and send.",
+    "已复制到剪贴板，没有放进输入框": "Copied to the clipboard instead of the composer",
+    "已取消，没有截图": "Cancelled, nothing captured",
+    "已截取 {0}×{1}（{2} KB），补个问题就能发": "Captured {0}×{1} ({2} KB) — add a question and send",
+    "截图失败：": "Screenshot failed: "
   }
 }
