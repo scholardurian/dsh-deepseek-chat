@@ -194,18 +194,45 @@ export function websiteScreenshotScript(): string {
     button.style.width = side + 'px';
     button.style.height = side + 'px';
     Object.assign(button.style, { position: '', right: '', bottom: '', zIndex: '' });
+    // 只有真正落到工具条里才显示：先隐藏再定位，避免"先跳出浮标再跳回工具条"的闪烁。
+    if (button.style.visibility !== 'visible') button.style.visibility = 'visible';
     return true;
   };
 
-  if (!place()) {
-    Object.assign(button.style, { position: 'fixed', right: '96px', bottom: '24px', zIndex: '2147483000', background: 'rgba(0,0,0,0.06)' });
+  // 先挂进文档但保持隐藏，等锚点出现的那一帧再显示。
+  button.style.visibility = 'hidden';
+  document.body.appendChild(button);
+
+  const FALLBACK_AFTER_MS = 10000;
+  const anchored = place();
+  const fallbackAt = anchored ? 0 : Date.now() + FALLBACK_AFTER_MS;
+  /** 真的找不到工具条时（官网改版）才退化成吸底浮标。 */
+  const showFloating = () => {
+    if (button.parentElement === document.body && button.style.visibility === 'visible') return;
     document.body.appendChild(button);
-  }
-  // 官网会在切换思考模式/重新渲染时冲掉注入节点，低频巡检把按钮放回去。
-  const timer = setInterval(() => {
-    try { place(); } catch {}
-  }, 2000);
-  setTimeout(() => clearInterval(timer), 600000);
+    Object.assign(button.style, { position: 'fixed', right: '96px', bottom: '24px', zIndex: '2147483000', background: 'rgba(0,0,0,0.06)', visibility: 'visible' });
+  };
+
+  // 打开会话、切换思考模式、AI 回复流式刷新都会让官网上重渲染工具条，把注入节点冲掉。
+  // 用 MutationObserver + requestAnimationFrame 合帧补回：节点被替换后在同一帧内插回去，
+  // 肉眼看不到"先没按钮再出现"的空档。
+  let scheduled = false;
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      try {
+        if (place()) return;
+        if (fallbackAt && Date.now() > fallbackAt) showFloating();
+      } catch {}
+    });
+  };
+  const observer = new MutationObserver(schedule);
+  try { observer.observe(document.body, { childList: true, subtree: true }); } catch {}
+  // 兜底：个别情况（节点被移动但没触发 childList）靠低频巡检。
+  const timer = setInterval(schedule, 4000);
+  setTimeout(() => { clearInterval(timer); try { observer.disconnect(); } catch {} }, 600000);
   return true;
   } catch (error) { try { console.warn(marker + 'error: ' + ((error && error.message) || error)); } catch {} return false; } })()`
 }
