@@ -241,18 +241,23 @@ function makeGuard(ctx: Context) {
   const sameOriginOnly = (req: any, res: any): boolean => {
     const origin = req.headers.origin
     if (typeof origin !== 'string' || origin.length === 0) {
-      writeJson(res, 403, { ok: false, code: 'untrusted', message: '请求缺少 Origin，已被拒绝' })
-      return false
+      // 宿主自身（主进程 / 应用页面 bridge）发起的 fetch 不带 Origin；路由只监听回环地址，
+      // 远程页面无法伪造“无 Origin”的请求，这里放行。
+      return true
     }
     let hostname = ''
     let href = ''
+    let protocol = ''
     try {
       const parsed = new URL(origin)
       hostname = parsed.hostname
       href = parsed.origin
+      protocol = parsed.protocol
     } catch {
       hostname = ''
     }
+    // dsh-app://、file:// 等宿主自有协议页面：不是对外网页，直接放行。
+    if (protocol && protocol !== 'http:' && protocol !== 'https:') return true
     const isLocal = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1'
     // CHAT tab 是内嵌的官网页面，请求来源是 https://chat.deepseek.com。
     const isChatSurface = href === 'https://chat.deepseek.com'
@@ -264,13 +269,15 @@ function makeGuard(ctx: Context) {
   }
 
   return (req: any, res: any): boolean => {
+    beat(`guard: ${req.method} origin=${req.headers?.origin ?? '-'} referer=${req.headers?.referer ?? '-'} host=${req.headers?.host ?? '-'} sfs=${req.headers?.['sec-fetch-site'] ?? '-'}`)
     if (req.method !== 'POST') {
       writeJson(res, 405, { ok: false, code: 'method', message: '只接受 POST' })
       return false
     }
     const connection = resolveConnection()
+    // DSH 0.2 有 requestRejection；0.3 已移除该 API，改用内置的结构检查（见 sameOriginOnly）。
     if (connection === undefined || typeof connection?.requestRejection !== 'function') {
-      beat('guard: connection 服务不可用，退回同源检查')
+      beat('guard: DSH 未提供 requestRejection（0.3 起移除），改用内置来源检查')
       return sameOriginOnly(req, res)
     }
     let rejection: unknown

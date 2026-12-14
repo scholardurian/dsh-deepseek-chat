@@ -1,6 +1,6 @@
 {
   "name": "dsh-deepseek-chat",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "CHAT / HARNESS 一键切换，内置截图提问：框选屏幕区域直接插入输入框（CHAT 用「+」菜单，HARNESS 用 /截图 命令）",
   "repository": {
     "type": "git",
