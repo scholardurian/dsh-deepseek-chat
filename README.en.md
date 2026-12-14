@@ -10,11 +10,15 @@
 
 DeepSeek Chat is a **DSH Desktop plugin**: choose **CHAT** to use the real [DeepSeek Chat website](https://chat.deepseek.com/) inside DSH, and **HARNESS** to return to your previous workspace. The website keeps its own sign-in; the plugin never reuses your DSH account.
 
-Current release **0.3.0** · Built for **DSH Desktop** · The website follows DSH language, appearance and text size.
+Current release **0.3.2** · Built for **DSH Desktop** · The website follows DSH language, appearance and text size.
 
 ## Highlights
 
 - **One-click CHAT / HARNESS switching** next to the brand mark, with the website's conversations, pins and date groups in the sidebar.
+- **Screenshot ask**: drag a region anywhere on screen, and the shot lands right in the composer — add one sentence and send.
+  - CHAT: the "+" button left of the composer → "Screenshot ask".
+  - HARNESS: the "+" panel, or type `/截图` to run `dsh-deepseek-chat.screenshot`.
+- **File upload**: the CHAT "+" menu can pick files too; the original paperclip button stays.
 - **Shortcut switching**: `Tab` toggles between modes by default; two custom bindings are supported.
 - **Website caching**: keep, delay-release or release immediately, trading switch speed against Developer Tools (F12).
 - **Attachment downloads**: code blocks, images and common attachments can be saved locally; external links open in your browser.
