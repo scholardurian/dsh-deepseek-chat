@@ -13,3 +13,7 @@ output/playwright/
 *.log
 .codex/
 .aws/
+
+# 本地编辑器配置（含个人路径）
+.vscode/
+
